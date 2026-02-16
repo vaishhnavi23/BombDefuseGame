@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Bomb Defusal - Enhanced</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at center, #1a1a2e, #0f0f1e, #000);
+    font-family: 'Orbitron', monospace;
+    color: white;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Floating background elements */
+.bg-elements {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.floating-icon {
+    position: absolute;
+    font-size: 40px;
+    opacity: 0.15;
+    animation: float linear infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(100vh) rotate(0deg);
+    }
+    100% {
+        transform: translateY(-100px) rotate(360deg);
+    }
+}
+
+/* Sparks effect */
+.spark {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: orange;
+    border-radius: 50%;
+    box-shadow: 0 0 10px orange;
+    pointer-events: none;
+    animation: sparkle 1s ease-out forwards;
+}
+
+@keyframes sparkle {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0);
+    }
+}
+
+/* Main container */
+.game-container {
+    position: relative;
+    z-index: 10;
+}
+
+/* Bomb panel */
+.panel {
+    background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+    padding: 45px;
+    border-radius: 25px;
+    box-shadow:
+        0 0 30px rgba(255, 0, 0, 0.5),
+        0 0 60px rgba(255, 0, 0, 0.3),
+        inset 0 0 30px rgba(0, 0, 0, 0.8);
+    text-align: center;
+    width: 400px;
+    border: 3px solid #333;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.panel.shake {
+    animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+    20%, 40%, 60%, 80% { transform: translateX(10px); }
+}
+
+.panel.glow-success {
+    box-shadow:
+        0 0 40px rgba(0, 255, 0, 0.8),
+        0 0 80px rgba(0, 255, 0, 0.5),
+        inset 0 0 30px rgba(0, 255, 0, 0.2);
+}
+
+.panel.glow-fail {
+    box-shadow:
+        0 0 40px rgba(255, 0, 0, 0.8),
+        0 0 80px rgba(255, 0, 0, 0.5),
+        inset 0 0 30px rgba(255, 0, 0, 0.2);
+}
+
+/* Title */
+h1 {
+    margin-top: 0;
+    color: #ff3b3b;
+    letter-spacing: 5px;
+    text-shadow: 
+        0 0 10px red,
+        0 0 20px red,
+        0 0 30px red;
+    font-size: 36px;
+    font-weight: 900;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #888;
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+/* Timer display */
+.timer-display {
+    font-size: 48px;
+    color: #ff3b3b;
+    text-shadow: 0 0 20px red;
+    margin: 20px 0;
+    font-weight: 700;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* Timer bar */
+.timer-container {
+    background: #000;
+    border-radius: 20px;
+    padding: 5px;
+    margin: 20px 0;
+    box-shadow: inset 0 0 10px rgba(255, 0, 0, 0.5);
+}
+
+.timer {
+    height: 18px;
+    background: linear-gradient(90deg, #ff0000, #ff6600, #ffaa00);
+    border-radius: 15px;
+    width: 100%;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+}
+
+/* Instruction */
+.instruction {
+    color: #aaa;
+    font-size: 14px;
+    margin: 20px 0;
+    letter-spacing: 1px;
+}
+
+/* Wire section */
+.wires-container {
+    margin: 25px 0;
+}
+
+/* Wire buttons */
+.wire {
+    display: block;
+    margin: 18px auto;
+    padding: 16px;
+    width: 100%;
+    border-radius: 15px;
+    border: 3px solid #444;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 2px;
+    transition: all 0.3s ease;
+    background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+    font-size: 16px;
+    position: relative;
+    overflow: hidden;
+}
+
+.wire::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -100%;
+    width: 100%;
+    height: 2px;
+    background: white;
+    transition: left 0.3s ease;
+}
+
+.wire:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px rgba(255, 255, 255, 0.5);
+    border-color: #666;
+}
+
+.wire:hover::before {
+    left: 100%;
+}
+
+input {
+    display: none;
+}
+
+/* Wire colors when checked */
+#red:checked + label {
+    background: linear-gradient(145deg, #ff0000, #cc0000);
+    box-shadow: 0 0 30px red, inset 0 0 20px rgba(0, 0, 0, 0.5);
+    border-color: #ff6666;
+}
+
+#blue:checked + label {
+    background: linear-gradient(145deg, #00aaff, #0088cc);
+    box-shadow: 0 0 30px #00aaff, inset 0 0 20px rgba(0, 0, 0, 0.5);
+    border-color: #66ccff;
+}
+
+#green:checked + label {
+    background: linear-gradient(145deg, #00ff00, #00cc00);
+    box-shadow: 0 0 30px lime, inset 0 0 20px rgba(0, 0, 0, 0.5);
+    border-color: #66ff66;
+}
+
+#yellow:checked + label {
+    background: linear-gradient(145deg, #ffdd00, #ccaa00);
+    box-shadow: 0 0 30px yellow, inset 0 0 20px rgba(0, 0, 0, 0.5);
+    border-color: #ffee66;
+}
+
+/* Messages */
+.result {
+    font-size: 50px;
+    margin-top: 30px;
+    display: none;
+    animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    font-weight: 900;
+}
+
+@keyframes popIn {
+    0% {
+        transform: scale(0) rotate(-180deg);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+.win {
+    color: #00ff00;
+    text-shadow: 
+        0 0 20px lime,
+        0 0 40px lime,
+        0 0 60px lime;
+}
+
+.lose {
+    color: #ff0000;
+    text-shadow: 
+        0 0 20px red,
+        0 0 40px red,
+        0 0 60px red;
+}
+
+/* Reset button */
+.reset-btn {
+    margin-top: 20px;
+    padding: 12px 30px;
+    background: linear-gradient(145deg, #444, #222);
+    border: 2px solid #666;
+    border-radius: 10px;
+    color: white;
+    font-family: 'Orbitron', monospace;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 2px;
+    transition: all 0.3s ease;
+    display: none;
+}
+
+.reset-btn:hover {
+    background: linear-gradient(145deg, #666, #444);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    transform: scale(1.05);
+}
+
+/* Difficulty selector */
+.difficulty {
+    margin-bottom: 20px;
+}
+
+.difficulty select {
+    background: #222;
+    color: white;
+    border: 2px solid #444;
+    padding: 8px 15px;
+    border-radius: 8px;
+    font-family: 'Orbitron', monospace;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.difficulty select:focus {
+    outline: none;
+    border-color: #00aaff;
+    box-shadow: 0 0 10px rgba(0, 170, 255, 0.5);
+}
+
+/* Attempts counter */
+.attempts {
+    color: #ffaa00;
+    font-size: 14px;
+    margin: 15px 0;
+    text-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- Floating background elements -->
+<div class="bg-elements" id="bgElements"></div>
+
+<div class="game-container">
+    <div class="panel" id="panel">
+        
+        <h1>⚠ BOMB DEFUSAL ⚠</h1>
+        <div class="subtitle">ELITE OPERATIVE TRAINING</div>
+        
+        <div class="difficulty">
+            <select id="difficultySelect">
+                <option value="easy">EASY - 15s</option>
+                <option value="medium" selected>MEDIUM - 12s</option>
+                <option value="hard">HARD - 8s</option>
+            </select>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">12.0</div>
+        
+        <div class="timer-container">
+            <div class="timer" id="timerBar"></div>
+        </div>
+
+        <div class="instruction">⚡ CUT THE CORRECT WIRE ⚡</div>
+        <div class="attempts" id="attempts">ATTEMPTS: 3/3</div>
+
+        <div class="wires-container">
+            <input id="red" type="checkbox">
+            <label class="wire" for="red" id="redWire">🔴 CUT RED WIRE</label>
+
+            <input id="blue" type="checkbox">
+            <label class="wire" for="blue" id="blueWire">🔵 CUT BLUE WIRE</label>
+
+            <input id="green" type="checkbox">
+            <label class="wire" for="green" id="greenWire">🟢 CUT GREEN WIRE</label>
+
+            <input id="yellow" type="checkbox">
+            <label class="wire" for="yellow" id="yellowWire">🟡 CUT YELLOW WIRE</label>
+        </div>
+
+        <div class="result win" id="winMessage">✅ DEFUSED!</div>
+        <div class="result lose" id="loseMessage">💥 DETONATED!</div>
+
+        <button class="reset-btn" id="resetBtn" onclick="resetGame()">🔄 TRY AGAIN</button>
+
+    </div>
+</div>
+
+<script>
+// Game variables
+let timeLeft;
+let maxTime;
+let timerInterval;
+let gameActive = false;
+let correctWire;
+let attempts = 3;
+let gameEnded = false;
+
+// Difficulty settings
+const difficulties = {
+    easy: 15,
+    medium: 12,
+    hard: 8
+};
+
+// Initialize game
+function initGame() {
+    const difficulty = document.getElementById('difficultySelect').value;
+    maxTime = difficulties[difficulty];
+    timeLeft = maxTime;
+    attempts = 3;
+    gameEnded = false;
+    
+    // Randomly select correct wire
+    const wires = ['red', 'blue', 'green', 'yellow'];
+    correctWire = wires[Math.floor(Math.random() * wires.length)];
+    
+    // Reset UI
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.getElementById('winMessage').style.display = 'none';
+    document.getElementById('loseMessage').style.display = 'none';
+    document.getElementById('resetBtn').style.display = 'none';
+    document.getElementById('panel').classList.remove('shake', 'glow-success', 'glow-fail');
+    
+    updateAttemptsDisplay();
+    updateTimerDisplay();
+    
+    // Start timer
+    startTimer();
+    gameActive = true;
+}
+
+function startTimer() {
+    const timerBar = document.getElementById('timerBar');
+    const startTime = Date.now();
+    
+    timerInterval = setInterval(() => {
+        const elapsed = (Date.now() - startTime) / 1000;
+        timeLeft = Math.max(0, maxTime - elapsed);
+        
+        updateTimerDisplay();
+        
+        // Update timer bar
+        const percentage = (timeLeft / maxTime) * 100;
+        timerBar.style.width = percentage + '%';
+        
+        // Time's up
+        if (timeLeft <= 0) {
+            endGame(false);
+        }
+    }, 100);
+}
+
+function updateTimerDisplay() {
+    document.getElementById('timerDisplay').textContent = timeLeft.toFixed(1);
+}
+
+function updateAttemptsDisplay() {
+    document.getElementById('attempts').textContent = `ATTEMPTS: ${attempts}/3`;
+}
+
+function checkWire(wireId) {
+    if (!gameActive || gameEnded) return;
+    
+    const checkbox = document.getElementById(wireId);
+    
+    // Create sparks effect
+    createSparks(event.target);
+    
+    if (wireId === correctWire) {
+        // Success!
+        endGame(true);
+    } else {
+        // Wrong wire
+        attempts--;
+        updateAttemptsDisplay();
+        
+        // Shake effect
+        document.getElementById('panel').classList.add('shake');
+        setTimeout(() => {
+            document.getElementById('panel').classList.remove('shake');
+        }, 500);
+        
+        // Uncheck the wrong wire after a moment
+        setTimeout(() => {
+            checkbox.checked = false;
+        }, 500);
+        
+        if (attempts <= 0) {
+            endGame(false);
+        }
+    }
+}
+
+function endGame(won) {
+    gameActive = false;
+    gameEnded = true;
+    clearInterval(timerInterval);
+    
+    const panel = document.getElementById('panel');
+    
+    if (won) {
+        document.getElementById('winMessage').style.display = 'block';
+        panel.classList.add('glow-success');
+        createConfetti();
+    } else {
+        document.getElementById('loseMessage').style.display = 'block';
+        panel.classList.add('glow-fail');
+        document.getElementById('timerBar').style.width = '0%';
+        createExplosion();
+    }
+    
+    document.getElementById('resetBtn').style.display = 'inline-block';
+}
+
+function resetGame() {
+    clearInterval(timerInterval);
+    initGame();
+}
+
+function createSparks(element) {
+    const rect = element.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    for (let i = 0; i < 15; i++) {
+        const spark = document.createElement('div');
+        spark.className = 'spark';
+        spark.style.left = centerX + 'px';
+        spark.style.top = centerY + 'px';
+        
+        const angle = (Math.PI * 2 * i) / 15;
+        const distance = 50 + Math.random() * 50;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        
+        spark.style.setProperty('--dx', dx + 'px');
+        spark.style.setProperty('--dy', dy + 'px');
+        
+        document.body.appendChild(spark);
+        
+        setTimeout(() => spark.remove(), 1000);
+    }
+}
+
+function createConfetti() {
+    const colors = ['#00ff00', '#00ffff', '#ffff00', '#ff00ff'];
+    
+    for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+            const confetti = document.createElement('div');
+            confetti.style.position = 'absolute';
+            confetti.style.left = Math.random() * window.innerWidth + 'px';
+            confetti.style.top = '-20px';
+            confetti.style.width = '10px';
+            confetti.style.height = '10px';
+            confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+            confetti.style.animation = 'float 3s linear forwards';
+            confetti.style.zIndex = '100';
+            
+            document.body.appendChild(confetti);
+            
+            setTimeout(() => confetti.remove(), 3000);
+        }, i * 30);
+    }
+}
+
+function createExplosion() {
+    const panel = document.getElementById('panel');
+    const rect = panel.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    for (let i = 0; i < 30; i++) {
+        const particle = document.createElement('div');
+        particle.style.position = 'absolute';
+        particle.style.left = centerX + 'px';
+        particle.style.top = centerY + 'px';
+        particle.style.width = '8px';
+        particle.style.height = '8px';
+        particle.style.background = i % 2 ? '#ff0000' : '#ff6600';
+        particle.style.borderRadius = '50%';
+        particle.style.boxShadow = '0 0 10px currentColor';
+        particle.style.zIndex = '100';
+        
+        const angle = (Math.PI * 2 * i) / 30;
+        const distance = 100 + Math.random() * 200;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance;
+        
+        particle.style.setProperty('--dx', dx + 'px');
+        particle.style.setProperty('--dy', dy + 'px');
+        particle.style.animation = 'sparkle 1s ease-out forwards';
+        
+        document.body.appendChild(particle);
+        
+        setTimeout(() => particle.remove(), 1000);
+    }
+}
+
+// Create floating background icons
+function createFloatingIcons() {
+    const icons = ['💣', '⚠️', '🔥', '⚡', '💥', '🎯', '⏱️', '🔧'];
+    const container = document.getElementById('bgElements');
+    
+    for (let i = 0; i < 15; i++) {
+        const icon = document.createElement('div');
+        icon.className = 'floating-icon';
+        icon.textContent = icons[Math.floor(Math.random() * icons.length)];
+        icon.style.left = Math.random() * 100 + '%';
+        icon.style.animationDuration = (10 + Math.random() * 10) + 's';
+        icon.style.animationDelay = Math.random() * 5 + 's';
+        icon.style.fontSize = (30 + Math.random() * 30) + 'px';
+        container.appendChild(icon);
+    }
+}
+
+// Event listeners for wires
+document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        if (this.checked) {
+            checkWire(this.id);
+        }
+    });
+});
+
+// Difficulty change resets game
+document.getElementById('difficultySelect').addEventListener('change', resetGame);
+
+// Initialize on load
+window.addEventListener('load', () => {
+    createFloatingIcons();
+    initGame();
+});
+
+</script>
+
+</body>
+</html>

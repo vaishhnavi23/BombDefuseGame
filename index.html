@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Bomb Defusal</title>
+
+<style>
+
+body{
+margin:0;
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+background:radial-gradient(circle,#222,#000);
+font-family:Orbitron,monospace;
+color:white;
+}
+
+/* bomb panel */
+.panel{
+background:#111;
+padding:40px;
+border-radius:20px;
+box-shadow:
+0 0 20px red,
+inset 0 0 20px #000;
+text-align:center;
+width:350px;
+}
+
+/* title */
+h1{
+margin-top:0;
+color:#ff3b3b;
+letter-spacing:3px;
+text-shadow:0 0 10px red;
+}
+
+/* timer bar */
+.timer{
+height:15px;
+background:linear-gradient(90deg,red,orange);
+border-radius:20px;
+margin:25px 0;
+animation:countdown 12s linear forwards;
+box-shadow:0 0 10px red;
+}
+
+@keyframes countdown{
+from{width:100%}
+to{width:0%}
+}
+
+/* wire buttons */
+.wire{
+display:block;
+margin:15px auto;
+padding:14px;
+width:220px;
+border-radius:12px;
+border:2px solid #555;
+cursor:pointer;
+font-weight:bold;
+letter-spacing:1px;
+transition:.3s;
+background:#222;
+}
+
+.wire:hover{
+transform:scale(1.08);
+box-shadow:0 0 15px white;
+}
+
+input{display:none}
+
+/* wire colors */
+#red:checked + label{
+background:red;
+box-shadow:0 0 20px red;
+}
+
+#blue:checked + label{
+background:#00aaff;
+box-shadow:0 0 20px #00aaff;
+}
+
+#green:checked + label{
+background:limegreen;
+box-shadow:0 0 20px lime;
+}
+
+/* messages */
+.result{
+font-size:40px;
+margin-top:25px;
+display:none;
+animation:pop .5s ease;
+}
+
+@keyframes pop{
+from{transform:scale(0)}
+to{transform:scale(1)}
+}
+
+.win{color:lime;text-shadow:0 0 20px lime}
+.lose{color:red;text-shadow:0 0 20px red}
+
+/* logic */
+#blue:checked:not(#red:checked):not(#green:checked) ~ .win{
+display:block;
+}
+
+#red:checked ~ .lose,
+#green:checked ~ .lose{
+display:block;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+
+<h1>DEFUSE</h1>
+
+<div class="timer"></div>
+
+<input id="red" type="checkbox">
+<label class="wire" for="red">CUT RED WIRE</label>
+
+<input id="blue" type="checkbox">
+<label class="wire" for="blue">CUT BLUE WIRE</label>
+
+<input id="green" type="checkbox">
+<label class="wire" for="green">CUT GREEN WIRE</label>
+
+<div class="result win">DEFUSED ✅</div>
+<div class="result lose">💥 BOOM</div>
+
+</div>
+
+</body>
+</html>
